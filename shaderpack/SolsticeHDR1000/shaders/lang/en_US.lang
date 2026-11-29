@@ -1,0 +1,11 @@
+option.HDR_PEAK_NITS=HDR Peak Luminance (Nits)
+option.HDR_PEAK_NITS.comment=Target peak display luminance in nits (1000 for HDR1000).
+option.HDR_PAPER_WHITE=Diffuse Reference White (Nits)
+option.HDR_PAPER_WHITE.comment=ITU-R BT.2408 recommends 203 nits. Lower = more specular headroom; higher = brighter diffuse world.
+option.BLOOM_INTENSITY=Optical Lens Bloom
+option.BLOOM_INTENSITY.comment=Subtle high-threshold physical bloom around >240 nit sources.
+option.SHADOW_SOFTNESS=Shadow Penumbra Softness
+option.VOLUMETRIC_RAYS=Volumetric Sunbeams
+option.CLOUD_DENSITY=Volumetric Cloud Density
+option.WATER_DETAIL=Water Wave Detail
+option.NIGHT_BRIGHTNESS=Night Ambient Depth

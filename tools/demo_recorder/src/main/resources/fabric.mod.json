@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "truehdr_demo_recorder",
+  "version": "${version}",
+  "name": "TrueHDR demo recorder (dev tool, not for distribution)",
+  "environment": "client",
+  "entrypoints": { "client": ["com.truehdrdemo.DemoMod"] },
+  "mixins": ["truehdrdemo.mixins.json"],
+  "depends": { "minecraft": "~26.3", "iris": "*", "truehdr": "*" }
+}

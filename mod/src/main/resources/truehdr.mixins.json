@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "package": "com.truehdr.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "com.truehdr.mixin.TrueHdrMixinPlugin",
+  "client": [
+    "MixinMainTarget",
+    "MixinRenderTarget",
+    "MixinGlDevice",
+    "MixinGameRenderer",
+    "MixinGuiRenderer",
+    "MixinScreenEffectRenderer",
+    "ScreenEffectRendererInvoker",
+    "RenderTypeInvoker",
+    "MixinGlSurface",
+    "MixinVulkanInstance",
+    "MixinVulkanFeatureSets",
+    "MixinVulkanGpuSurface",
+    "MixinIrisRenderingPipeline"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

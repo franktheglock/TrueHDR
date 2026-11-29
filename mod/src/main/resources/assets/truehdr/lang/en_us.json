@@ -1,0 +1,6 @@
+{
+  "key.category.truehdr.hdr": "TrueHDR (Rec.2020)",
+  "key.truehdr.toggle": "Toggle HDR1000 Output",
+  "key.truehdr.capture": "Capture HDR1000 Diagnostic Bundle",
+  "key.truehdr.debug": "Cycle HDR Debug View (Off/Heatmap/Gamut/Split/Pattern)"
+}

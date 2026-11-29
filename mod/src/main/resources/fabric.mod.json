@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "truehdr",
+  "version": "${version}",
+  "name": "TrueHDR (Rec.2020 PQ)",
+  "description": "True native HDR1000 (Rec.2020 + ST.2084 PQ) DXGI SwapChain + 16-bit floating-point pipeline for Minecraft 26.3 and Iris Shaders.",
+  "authors": [
+    "TrueHDR"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.truehdr.TrueHdrMod"
+    ]
+  },
+  "mixins": [
+    "truehdr.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.truehdrdemo.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["MixinCamera", "MixinMinecraft", "MixinWindow", "MixinGameRenderer", "MixinIrisTimer", "MixinHud"],
+  "injectors": { "defaultRequire": 1 }
+}

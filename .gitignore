@@ -1,0 +1,34 @@
+# Agent / local metadata
+.pi-remote/
+
+# Diagnostic captures & local demo outputs
+captures/
+captures_vulkan/
+demo/
+
+# Gradle & IDE build outputs
+.gradle/
+**/build/
+**/.gradle/
+**/.idea/
+**/*.iml
+*.hprof
+*.log
+
+# Python caches
+**/__pycache__/
+*.py[cod]
+
+# Native C++ compiler intermediates & legacy pre-rename DLL in native/
+native/*.obj
+native/*.pdb
+native/*.exp
+native/*.lib
+native/*.dll
+
+# Packaged shaderpack zip (built from shaderpack/SolsticeHDR1000/)
+shaderpack/*.zip
+
+# OS junk
+.DS_Store
+Thumbs.db
