@@ -131,44 +131,49 @@ vec3 computeVolumetricRays(vec3 playerEndPos, vec3 viewDirWorld, vec3 sunDirWorl
     // Golden-hour sunrise/sunset boost for lush warm crepuscular shafts
     float goldenBoost = isDay ? (1.0 + smoothstep(0.36, 0.04, sunDirWorld.y) * 1.65) : 1.0;
 
-    const int STEPS = 20;
+    // Shadow projection is orthographic: compute endpoints once instead of 2x mat4 per step!
+    vec4 sStartClip = shadowProjection * (shadowModelView * vec4(0.0, 0.0, 0.0, 1.0));
+    vec4 sEndClip   = shadowProjection * (shadowModelView * vec4(viewDirWorld * maxDist, 1.0));
+    vec3 sStart = sStartClip.xyz / sStartClip.w;
+    vec3 sEnd   = sEndClip.xyz / sEndClip.w;
+
+    const int STEPS = 12;
     vec3 litAccum = vec3(0.0);
     float prevT = 0.0;
+    float extRate = underwater ? 0.042 : 0.012;
 
     for (int i = 0; i < STEPS; i++) {
         // Hybrid linear/quadratic distribution: dense near-field sampling for crisp shafts through arches & trees
         float u = (float(i) + jitter) / float(STEPS);
-        float t = maxDist * mix(u, u * u, 0.42);
+        float frac = mix(u, u * u, 0.42);
+        float t = maxDist * frac;
         float dt = max(t - prevT, 0.0);
         prevT = t;
 
-        vec3 samplePlayer = viewDirWorld * t;
-        vec3 sView = (shadowModelView * vec4(samplePlayer, 1.0)).xyz;
-        vec4 sClip = shadowProjection * vec4(sView, 1.0);
-        vec3 sPos = sClip.xyz / sClip.w;
-
+        vec3 sPos = mix(sStart, sEnd, frac);
         vec2 edge = abs(sPos.xy);
         float edgeFade = 1.0 - smoothstep(0.84, 0.98, max(edge.x, edge.y));
         if (edgeFade > 0.001 && abs(sPos.z) < 0.99) {
             vec2 distXY = distortShadowPos(sPos.xy);
             vec3 sCoord = vec3(distXY * 0.5 + 0.5, sPos.z * 0.5 + 0.5);
             float dAll = texture(shadowtex0, sCoord.xy).r;
-            float dOpaque = texture(shadowtex1, sCoord.xy).r;
 
             vec3 sampleTrans = vec3(0.0);
             if (sCoord.z - 0.0012 < dAll) {
                 sampleTrans = vec3(1.0);
-            } else if (!underwater && sCoord.z - 0.0012 < dOpaque) {
-                // Colored HDR volumetric shaft through stained glass!
-                vec4 sc = texture(shadowcolor0, sCoord.xy);
-                sampleTrans = mix(vec3(1.0), pow(max(sc.rgb, vec3(0.05)), vec3(1.8)), clamp(sc.a * 1.15, 0.0, 0.94));
+            } else if (!underwater) {
+                float dOpaque = texture(shadowtex1, sCoord.xy).r;
+                if (sCoord.z - 0.0012 < dOpaque) {
+                    // Colored HDR volumetric shaft through stained glass!
+                    vec4 sc = texture(shadowcolor0, sCoord.xy);
+                    sampleTrans = mix(vec3(1.0), pow(max(sc.rgb, vec3(0.05)), vec3(1.8)), clamp(sc.a * 1.15, 0.0, 0.94));
+                }
             }
 
             if (sampleTrans.r + sampleTrans.g + sampleTrans.b > 0.001) {
-                // Distance extinction + gentle low-altitude atmospheric mist weighting
-                float worldY = cameraPosition.y + samplePlayer.y;
+                float worldY = cameraPosition.y + viewDirWorld.y * t;
                 float heightDensity = underwater ? 1.0 : mix(1.18, 0.72, clamp((worldY - 62.0) / 140.0, 0.0, 1.0));
-                float ext = exp(-t * (underwater ? 0.042 : 0.012));
+                float ext = exp(-t * extRate);
                 litAccum += sampleTrans * (dt / rayLimit) * ext * heightDensity * edgeFade;
             }
         }
@@ -215,9 +220,10 @@ vec3 computeCrepuscularShafts(vec2 uv, vec3 viewDirWorld, vec3 sunDirWorld, vec3
     // Limit ray march vector length so shafts stay tight & crisp
     vec2 toSun = sunUV - uv;
     float distToSun = length(toSun);
+    if (distToSun > 1.15) return vec3(0.0);
     vec2 marchVec = toSun * min(1.0, 0.58 / max(distToSun, 1e-4));
 
-    const int RADIAL_STEPS = 22;
+    const int RADIAL_STEPS = 14;
     vec2 stepUV = marchVec / float(RADIAL_STEPS);
     vec2 sampleUV = uv + stepUV * jitter;
 
@@ -230,7 +236,7 @@ vec3 computeCrepuscularShafts(vec2 uv, vec3 viewDirWorld, vec3 sunDirWorld, vec3
             // Only sky/gaps near the sun's corona emit crepuscular rays -> keeps tree & arch silhouettes crisp!
             float sDist = length(sampleUV - sunUV);
             float corona = exp(-sDist * 4.2);
-            if (corona > 0.01) {
+            if (corona > 0.015) {
                 float d0 = texture(depthtex0, sampleUV).r;
                 if (d0 >= 0.9999) {
                     accum += vec3(weight * corona);
@@ -245,7 +251,7 @@ vec3 computeCrepuscularShafts(vec2 uv, vec3 viewDirWorld, vec3 sunDirWorld, vec3
             }
         }
         totalWeight += weight;
-        weight *= 0.935;
+        weight *= 0.905;
         sampleUV += stepUV;
     }
 

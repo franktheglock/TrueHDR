@@ -116,7 +116,7 @@ Measured with TrueHDR's built-in frame-time benchmark (`-Dtruehdr.perfBench=true
 |---|---|
 | Vanilla OpenGL, TrueHDR **off** (stock) | ~859 |
 | Vanilla OpenGL **+ TrueHDR** | **~985** |
-| **SolsticeHDR1000 + TrueHDR** (full shader stack) | **~249** |
+| **SolsticeHDR1000 + TrueHDR** (full shader stack incl. godrays) | **~226** |
 | **Native Vulkan + TrueHDR** | **~919** |
 
 ---
@@ -193,4 +193,3 @@ powershell -ExecutionPolicy Bypass -File tools\run_render_check.ps1 -ShowcaseSwe
 ## Documentation
 
 * **[docs/SHADERPACK_GUIDE.md](docs/SHADERPACK_GUIDE.md)** — Complete guide to authoring native HDR1000 Iris shaderpacks for TrueHDR
-* **[docs/MOD_LISTING.md](docs/MOD_LISTING.md)** — Modrinth / CurseForge listing copy & FAQ
