@@ -1,12 +1,14 @@
 #version 330 compatibility
 #include "../lib/config.glsl"
 #include "../lib/color_rec2020.glsl"
+#include "../lib/lighting.glsl"
 
 uniform sampler2D gtexture;
 uniform vec4 entityColor;
 uniform float alphaTestRef;
 uniform float sunAngle;
 uniform float rainStrength;
+uniform float frameTimeCounter;
 uniform vec3 shadowLightPosition;
 uniform mat4 gbufferModelViewInverse;
 
@@ -36,5 +38,9 @@ void main() {
     vec3 blockCol = blackbodyRec2020(2250.0) * (pow(blockLight, 3.0) * 1.45 + pow(blockLight, 6.0) * 1.6);
 
     vec3 lit = albedo2020 * ((dirCol * ndl + skyCol * 0.52) * pow(skyLight, 2.0) + blockCol + vec3(0.015));
+    if (mc_hasGlint()) {
+        float ribbon = 0.0;
+        lit += computeEnchantGlintRec2020(mc_sampleGlint(), frameTimeCounter, vTexCoord, ribbon);
+    }
     outColor = vec4(max(lit, vec3(0.0)), tex.a);
 }

@@ -6,6 +6,7 @@
 uniform sampler2D gtexture;
 uniform float sunAngle;
 uniform float rainStrength;
+uniform float frameTimeCounter;
 uniform int currentRenderedItemId; // Per-item (Iris): never bleeds onto the arm or the other hand's item
 uniform int heldItemId;
 uniform int heldItemId2;
@@ -38,5 +39,9 @@ void main() {
         vec3(0.0), vec3(0.0), false, true
     );
     lit += computeEmissiveRec2020(heldItemPixelMatCode(currentRenderedItemId, albedo2020), albedo2020, blockLight);
+    if (mc_hasGlint()) {
+        float ribbon = 0.0;
+        lit += computeEnchantGlintRec2020(mc_sampleGlint(), frameTimeCounter, vTexCoord, ribbon);
+    }
     outColor = vec4(max(lit, vec3(0.0)), tex.a);
 }

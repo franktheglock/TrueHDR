@@ -144,4 +144,23 @@ vec3 computeHeldLightRec2020(
          + singleHeldLight(itemOff, levelOff, dist, shade, isHand);
 }
 
+// Self-emissive wide-gamut Rec.2020 HDR enchantment glint from Iris's mc_sampleGlint().
+// Shapes the animated wave so dark troughs keep item pixel art razor-sharp while shimmering
+// ribbons glow in wide-gamut arcane violet & pearlescent crests (~280-450 nits -> HDR bloom!).
+vec3 computeEnchantGlintRec2020(vec3 rawGlint, float time, vec2 uv, out float ribbonMask) {
+    float peak = max(rawGlint.r, max(rawGlint.g, rawGlint.b));
+    ribbonMask = pow(clamp(peak, 0.0, 1.0), 1.30);
+    if (ribbonMask < 0.01) return vec3(0.0);
+
+    float crest = smoothstep(0.28, 0.85, peak);
+    vec3 base2020 = srgbToLinear2020(clamp(rawGlint, vec3(0.0), vec3(1.0)));
+    float shimmer = 0.5 + 0.5 * sin(time * 2.4 + uv.x * 8.0 - uv.y * 5.0);
+    vec3 arcaneViolet = mix(vec3(0.75, 0.08, 1.68), vec3(1.15, 0.14, 1.58), shimmer);
+    vec3 hotCrest = vec3(1.85, 0.92, 2.55);
+
+    vec3 glint = mix(base2020 * 2.4, arcaneViolet, 0.72) * ribbonMask * 1.55;
+    glint += hotCrest * (crest * crest) * 1.45;
+    return max(glint, vec3(0.0));
+}
+
 #endif

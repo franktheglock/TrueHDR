@@ -4,6 +4,7 @@
 
 uniform sampler2D gtexture;
 uniform float alphaTestRef;
+uniform float frameTimeCounter;
 uniform int currentRenderedItemId; // Per-item (Iris): never bleeds onto the arm or the other hand's item
 
 in vec2 vTexCoord;
@@ -21,8 +22,18 @@ void main() {
     if (tex.a < max(alphaTestRef, 0.05)) discard;
 
     vec3 albedo2020 = srgbToLinear2020(tex.rgb);
-    outAlbedo   = vec4(albedo2020, tex.a);
+    float outAlpha = tex.a;
+    if (mc_hasGlint()) {
+        float ribbon = 0.0;
+        vec3 glint = computeEnchantGlintRec2020(mc_sampleGlint(), frameTimeCounter, vTexCoord, ribbon);
+        if (ribbon > 0.015) {
+            albedo2020 += glint;
+            outAlpha = 1.0 + clamp(ribbon, 0.05, 1.0);
+        }
+    }
+
+    outAlbedo   = vec4(albedo2020, outAlpha);
     outNormal   = vec4(normalize(vNormalView) * 0.5 + 0.5, 0.55);
-    int matCode = heldItemPixelMatCode(currentRenderedItemId, albedo2020);
+    int matCode = heldItemPixelMatCode(currentRenderedItemId, min(albedo2020, vec3(1.0)));
     outLightmap = vec4(clamp(vLmCoord, 0.0, 1.0), float(matCode) / 255.0, 1.0);
 }
