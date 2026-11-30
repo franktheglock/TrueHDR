@@ -167,16 +167,16 @@ void main() {
         float rim = pow(1.0 - NdotV, 4.5);
         spec += vec3(0.018, 0.005, 0.048) * rim;
     } else if (matCode == 31 || matCode == 25) {
-        // Ender Dragon (31) & End entities (25): crisp eclipse corona rim-light + glossy scale sheen
-        // so the dark dragon silhouette & wings stand out clearly against the cosmic nebula sky!
-        float isDragon = (matCode == 31) ? 1.0 : 0.42;
+        // Ender Dragon (31) & End entities (25): boost lighting on the actual scale texture so the
+        // dragon stays rich obsidian-black with readable pixel detail + a whisper-thin eclipse edge rim!
+        float isDragon = (matCode == 31) ? 1.0 : 0.35;
         vec3 eclipseDir = normalize(vec3(-0.62, 0.36, -0.69));
-        float rim = pow(1.0 - NdotV, mix(3.0, 2.1, isDragon));
-        float keyRim = 0.55 + 0.45 * max(dot(normalWorld, eclipseDir), 0.0);
-        spec += vec3(0.46, 0.24, 0.95) * rim * keyRim * mix(0.28, 0.95, isDragon);
-        spec += computeSpecularGGX(normalWorld, V, eclipseDir, 0.32, vec3(0.07)) * vec3(0.85, 0.55, 1.45) * isDragon;
-        // Subtle lift on dragon wing/body scales so dark charcoal textures stay readable at a distance
-        ambient += vec3(0.022, 0.014, 0.045) * isDragon;
+        direct  *= (1.0 + 1.35 * isDragon);
+        ambient *= (1.0 + 1.45 * isDragon);
+        float rim = pow(1.0 - NdotV, 5.2);
+        float keyRim = 0.45 + 0.55 * max(dot(normalWorld, eclipseDir), 0.0);
+        spec += vec3(0.28, 0.14, 0.58) * rim * keyRim * mix(0.10, 0.24, isDragon);
+        spec += computeSpecularGGX(normalWorld, V, eclipseDir, 0.48, vec3(0.035)) * vec3(0.32, 0.20, 0.55) * isDragon;
     }
 
     float blCurve = pow(blockLight, 2.8) * 1.55 + pow(blockLight, 5.5) * 1.75;
