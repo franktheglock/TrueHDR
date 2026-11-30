@@ -525,8 +525,41 @@ void main() {
                 spec += blackbodyRec2020(2250.0) * pow(blockLight, 3.0) * fresnel * 0.35;
 
                 if (isPortal) {
-                    surfLit += vec3(0.85, 0.06, 1.85) * 3.2;
-                    scene = mix(transmitted, surfLit, clamp(alpha * 0.65, 0.0, 0.85));
+                    // Swirling 3D-parallax dimensional Nether Portal vortex (deep obsidian-indigo void + HDR plasma arcs!)
+                    vec3 pWorld = playerPos + cameraPosition;
+                    vec2 pPlane = (abs(nWorld.x) > abs(nWorld.z)) ? pWorld.zy : pWorld.xy;
+                    vec2 pViewDir = (abs(nWorld.x) > abs(nWorld.z)) ? viewDirWorld.zy : viewDirWorld.xy;
+                    float t = frameTimeCounter;
+
+                    // Two depth-parallaxed counter-drifting swirl layers for genuine 3D portal depth
+                    vec2 uv1 = pPlane * 1.35 + pViewDir * 0.28 + vec2(t * 0.22, -t * 0.34);
+                    float warp = fbm2D(uv1 * 1.25, 3);
+                    float layer1 = fbm2D(uv1 + vec2(cos(warp * 6.283 + t * 0.7), sin(warp * 6.283 - t * 0.6)) * 0.55, 3);
+
+                    vec2 uv2 = pPlane * 2.20 + pViewDir * 0.62 + vec2(-t * 0.31, t * 0.26);
+                    float layer2 = fbm2D(uv2 + vec2(layer1 * 1.1, -warp * 0.9), 3);
+
+                    // Blend vanilla portal texture pattern with procedural dimensional plasma filaments
+                    float texPattern = clamp(luma2020(albedo2020) * 3.2, 0.0, 1.0);
+                    float plasma = clamp(layer1 * 0.55 + layer2 * 0.45, 0.0, 1.0);
+                    float arcs = smoothstep(0.56, 0.88, plasma * 0.85 + texPattern * 0.28);
+                    float coreSpark = pow(smoothstep(0.68, 0.96, layer2 * 0.6 + layer1 * 0.4), 2.0);
+
+                    // Deep OLED void troughs -> rich Rec.2020 violet plasma -> electric lavender-magenta HDR arcs
+                    vec3 voidDeep   = vec3(0.022, 0.002, 0.065);
+                    vec3 midViolet  = vec3(0.42, 0.025, 1.25);
+                    vec3 brightArc  = vec3(1.85, 0.24, 3.15);
+                    vec3 hotCore    = vec3(2.80, 1.25, 4.20);
+
+                    vec3 portalCol = mix(voidDeep, midViolet, smoothstep(0.22, 0.68, plasma));
+                    portalCol = mix(portalCol, brightArc, arcs * 0.88);
+                    portalCol += hotCore * coreSpark * 1.15;
+
+                    // Subtle warped dimensional refraction of what lies behind the dark void troughs
+                    vec2 pRefUv = clamp(vTexCoord + vec2(layer1 - 0.5, layer2 - 0.5) * 0.028, vec2(0.001), vec2(0.999));
+                    vec3 warpedBg = texture(colortex3, pRefUv).rgb * vec3(0.55, 0.20, 0.85);
+                    float opacity = clamp(0.72 + arcs * 0.26 + coreSpark * 0.15, 0.72, 0.98);
+                    scene = mix(warpedBg, portalCol, opacity);
                 } else {
                     // Keep stained glass clear & jewel-like (low diffuse veil) with crisp reflective glass surface!
                     scene = mix(transmitted, surfLit, alpha * 0.20);

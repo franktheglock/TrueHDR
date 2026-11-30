@@ -121,10 +121,12 @@ void main() {
         vec3 V = normalize(-playerPos);
         vec3 F0 = isHighMetal
             ? clamp(albedo2020 * 1.18 + vec3(0.08), vec3(0.22), vec3(0.98))
-            : clamp(albedo2020 * 1.2 + vec3(0.12), vec3(0.14), vec3(0.95));
-        float specRough = isHighMetal ? max(roughness, 0.09) : max(roughness, 0.14);
-        vec3 handSpec = computeSpecularGGX(normalWorld, V, normalize(-relativeEyePosition - playerPos), specRough, F0) * heldLight * (isHighMetal ? 2.9 : 2.2);
-        vec3 lavaSpec = fresnelSchlick(max(dot(normalWorld, V), 0.0), F0) * (blackbodyRec2020(1850.0) * (0.32 + blCurve * 0.85)) * (1.0 - roughness) * (isHighMetal ? 1.45 : 1.0);
+            : mix(vec3(0.04), clamp(albedo2020 * 1.05, vec3(0.03), vec3(0.85)), 0.55);
+        float specRough = isHighMetal ? max(roughness, 0.09) : max(roughness, 0.16);
+        float NdotV = max(dot(normalWorld, V), 0.0);
+        float graze = isHighMetal ? (0.35 + 0.65 * pow(1.0 - NdotV, 2.5)) : (0.10 + 0.90 * pow(1.0 - NdotV, 3.5));
+        vec3 handSpec = computeSpecularGGX(normalWorld, V, normalize(-relativeEyePosition - playerPos), specRough, F0) * heldLight * (isHighMetal ? 2.9 : 1.8);
+        vec3 lavaSpec = fresnelSchlick(NdotV, F0) * (blackbodyRec2020(1850.0) * (0.28 + blCurve * 0.72)) * (1.0 - roughness) * (isHighMetal ? 1.35 : 0.55) * graze;
         spec = (handSpec + lavaSpec) * metalMask;
     }
 

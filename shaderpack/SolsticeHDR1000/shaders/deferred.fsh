@@ -207,7 +207,8 @@ void main() {
     if (isHighMetal) {
         F0 = clamp(albedo2020 * 1.18 + vec3(0.08), vec3(0.22), vec3(0.98));
     } else if (matCode == 20) {
-        F0 = mix(vec3(0.12), clamp(albedo2020 * 1.10, vec3(0.10), vec3(0.92)), 0.78);
+        // Semi-polished dielectric/stone (obsidian stays deep volcanic glass F0~0.04, not smoky grey!)
+        F0 = mix(vec3(0.04), clamp(albedo2020 * 1.05, vec3(0.03), vec3(0.85)), 0.55);
     } else if (matCode == 21) {
         F0 = mix(vec3(0.03), clamp(albedo2020 * 1.25 + vec3(0.12), vec3(0.16), vec3(0.95)), oreShiny);
     } else if (matCode == 22) {
@@ -253,11 +254,13 @@ void main() {
     // Metallic & ore sheen from handheld light + nearby warm blocklight so ores & metals gleam in caves!
     vec3 localSpec = vec3(0.0);
     if (metalMask > 0.05 || matCode == 22) {
-        float specRough = isHighMetal ? max(roughness, 0.09) : max(roughness, 0.14);
-        float handGain = isHighMetal ? 2.9 : 2.2;
-        float blockGain = isHighMetal ? 1.10 : 0.65;
+        float specRough = isHighMetal ? max(roughness, 0.09) : max(roughness, 0.16);
+        float handGain = isHighMetal ? 2.9 : 1.8;
+        float blockGain = isHighMetal ? 0.95 : 0.35;
+        float NdotV = max(dot(normalWorld, V), 0.0);
+        float graze = isHighMetal ? (0.35 + 0.65 * pow(1.0 - NdotV, 2.5)) : (0.10 + 0.90 * pow(1.0 - NdotV, 3.5));
         vec3 handSpec = computeSpecularGGX(normalWorld, V, normalize(-relativeEyePosition - playerPos), specRough, F0) * heldLight * handGain;
-        vec3 blockSpec = fresnelSchlick(max(dot(normalWorld, V), 0.0), F0) * blockLightCol * blCurve * (1.0 - roughness) * blockGain;
+        vec3 blockSpec = fresnelSchlick(NdotV, F0) * blockLightCol * blCurve * (1.0 - roughness) * blockGain * graze;
         localSpec = (handSpec + blockSpec) * max(metalMask, (matCode == 22) ? 0.65 : 0.0);
     }
 
