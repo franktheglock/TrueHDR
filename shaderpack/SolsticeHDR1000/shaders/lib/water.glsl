@@ -72,15 +72,20 @@ vec3 computeWaterfallWorldNormal(vec3 worldPos, vec3 geomN, float time, out floa
 }
 
 // Horizontal wave normal on (mostly) level water, waterfall normal on vertical faces.
-// steep is 0 on level water and 1 on vertical faces.
+// steep is 0 on level & gently sloped water, and 1 on true vertical waterfall faces.
 vec3 computeWaterSurfaceNormal(vec3 worldPos, vec3 geomN, float time, float rainStrength, out float steep, out float foam) {
-    steep = 1.0 - smoothstep(0.50, 0.70, abs(geomN.y));
+    steep = 1.0 - smoothstep(0.25, 0.55, abs(geomN.y));
     foam = 0.0;
-    if (steep <= 0.0) return computeWaterWorldNormal(worldPos, time, rainStrength);
+    vec3 levelN = computeWaterWorldNormal(worldPos, time, rainStrength);
+    // Preserve gentle geometric slope on shallow flowing shoreline water without turning it into whitewater
+    if (abs(geomN.y) < 0.99 && steep < 1.0) {
+        levelN = normalize(vec3(levelN.x + geomN.x * 0.45, levelN.y, levelN.z + geomN.z * 0.45));
+    }
+    if (steep <= 0.0) return levelN;
     vec3 fallN = computeWaterfallWorldNormal(worldPos, geomN, time, foam);
     foam *= steep;
     if (steep >= 1.0) return fallN;
-    return normalize(mix(computeWaterWorldNormal(worldPos, time, rainStrength), fallN, steep));
+    return normalize(mix(levelN, fallN, steep));
 }
 
 // Animated underwater caustic pattern

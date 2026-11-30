@@ -330,55 +330,54 @@ void main() {
                     nView = -nView;
                 }
 
-                // Detect vertical flowing water plunging into standing water -> splash ripples & foam collar!
+                // Detect true vertical waterfalls plunging into standing water -> subtle splash ripples & frothy foam collar!
+                // Require the vertical face to rise above the pool surface so 1-block shoreline lips never trigger white triangles.
                 float splashProx = 0.0;
                 vec2 splashDirXZ = vec2(0.0);
-                if (steep < 0.35 && !lookingUpFromUnderwater && dist < 64.0) {
+                if (steep < 0.25 && !lookingUpFromUnderwater && dist < 64.0) {
                     vec3 currWorldPos = playerPos + cameraPosition;
-                    // Search upward and laterally in screen space (scaled by perspective depth -> ~2.6 block world radius)
-                    float baseR = clamp(1.35 / max(-viewPos.z, 1.2), 0.008, 0.075);
-                    const vec2 dirs[10] = vec2[10](
+                    float baseR = clamp(1.15 / max(-viewPos.z, 1.2), 0.006, 0.060);
+                    const vec2 dirs[8] = vec2[8](
                         vec2( 0.0,  0.55), vec2( 0.0,  1.05),
-                        vec2(-0.50, 0.45), vec2( 0.50, 0.45),
-                        vec2(-0.95, 0.25), vec2( 0.95, 0.25),
-                        vec2(-0.65, 0.90), vec2( 0.65, 0.90),
-                        vec2(-0.45,-0.25), vec2( 0.45,-0.25)
+                        vec2(-0.50, 0.50), vec2( 0.50, 0.50),
+                        vec2(-0.90, 0.35), vec2( 0.90, 0.35),
+                        vec2(-0.60, 0.95), vec2( 0.60, 0.95)
                     );
-                    float minDist3D = 10.0;
-                    for (int s = 0; s < 10; s++) {
+                    for (int s = 0; s < 8; s++) {
                         vec2 sUv = clamp(vTexCoord + dirs[s] * baseR, vec2(0.001), vec2(0.999));
                         float nSteep = texture(colortex4, sUv).a;
                         float nType  = texture(colortex2, sUv).b;
-                        if (nType > 0.85 && nSteep > 0.55) {
+                        if (nType > 0.85 && nSteep > 0.75) {
                             float nDepth = texture(depthtex0, sUv).r;
                             vec3 nViewP = screenToView(sUv, nDepth);
                             float d3 = length(nViewP - viewPos);
-                            if (d3 < 3.0) {
-                                float w = (1.0 - smoothstep(0.15, 3.0, d3)) * nSteep;
+                            if (d3 < 2.2) {
+                                vec3 nWorldP = (gbufferModelViewInverse * vec4(nViewP, 1.0)).xyz + cameraPosition;
+                                // Must be a real falling sheet rising above the pool (not a shallow shoreline step)
+                                float rise = smoothstep(0.28, 0.75, nWorldP.y - currWorldPos.y);
+                                float w = (1.0 - smoothstep(0.15, 2.2, d3)) * nSteep * rise;
                                 if (w > splashProx) {
                                     splashProx = w;
-                                    minDist3D = d3;
-                                    vec3 nWorldP = (gbufferModelViewInverse * vec4(nViewP, 1.0)).xyz + cameraPosition;
                                     splashDirXZ = currWorldPos.xz - nWorldP.xz;
                                 }
                             }
                         }
                     }
-                    if (splashProx > 0.01) {
-                        float rDist = max(length(splashDirXZ), 0.04);
+                    if (splashProx > 0.02) {
+                        float rDist = max(length(splashDirXZ), 0.05);
                         vec2 radDir = splashDirXZ / rDist;
-                        // Outward-radiating concentric splash waves + turbulent churn near the impact core
-                        float wave = sin(rDist * 13.0 - frameTimeCounter * 10.5) * exp(-rDist * 0.75);
-                        float churn = (valueNoise2D(currWorldPos.xz * 4.2 - radDir * frameTimeCounter * 3.2) - 0.5) * 1.4;
-                        float perturb = (wave * 0.32 + churn * 0.26) * splashProx;
+                        // Outward-radiating concentric splash waves + gentle churn near the plunge zone
+                        float wave = sin(rDist * 13.0 - frameTimeCounter * 10.5) * exp(-rDist * 0.85);
+                        float churn = (valueNoise2D(currWorldPos.xz * 4.2 - radDir * frameTimeCounter * 3.2) - 0.5) * 1.1;
+                        float perturb = (wave * 0.24 + churn * 0.18) * splashProx;
                         nWorld = normalize(nWorld + vec3(radDir.x * perturb, 0.0, radDir.y * perturb));
                         nView  = normalize(transpose(mat3(gbufferModelViewInverse)) * nWorld);
-                        // Aerated whitewater foam ring right around the plunge zone
-                        float bubbleNoise = valueNoise2D(currWorldPos.xz * 3.8 - radDir * frameTimeCounter * 2.6) * 0.65
-                                          + valueNoise2D(currWorldPos.xz * 8.5 + vec2(frameTimeCounter * 1.8, -frameTimeCounter * 1.4)) * 0.35;
-                        float coreFoam = smoothstep(0.32, 0.88, splashProx + (bubbleNoise - 0.42) * 0.65);
-                        float ringFoam = smoothstep(0.55, 0.92, wave * 0.5 + 0.5) * splashProx * 0.45 * bubbleNoise;
-                        foam = max(foam, clamp(coreFoam * 0.92 + ringFoam, 0.0, 1.0));
+                        // Delicate aerated whitewater foam ring (never opaque white polygons)
+                        float bubbleNoise = valueNoise2D(currWorldPos.xz * 4.5 - radDir * frameTimeCounter * 2.6) * 0.65
+                                          + valueNoise2D(currWorldPos.xz * 9.5 + vec2(frameTimeCounter * 1.8, -frameTimeCounter * 1.4)) * 0.35;
+                        float coreFoam = smoothstep(0.45, 0.92, splashProx * 0.85 + (bubbleNoise - 0.45) * 0.55);
+                        float ringFoam = smoothstep(0.62, 0.95, wave * 0.5 + 0.5) * splashProx * 0.32 * bubbleNoise;
+                        foam = max(foam, clamp(coreFoam * 0.62 + ringFoam, 0.0, 0.72));
                     }
                 }
 
@@ -466,17 +465,17 @@ void main() {
                         vec3 shadowN = (steep > 0.001) ? faceN : vec3(0.0, 1.0, 0.0);
                         float fallShadow = waterfallShadow(playerPos, shadowN, jitter, smoothstep(0.35, 0.88, skyLight));
                         sunGlint *= mix(1.0, fallShadow, max(steep, splashProx * 0.5));
-                        vec3 sunE = directCol * (isDay ? 0.625 : 0.40 * NIGHT_BRIGHTNESS) * fallShadow
+                        vec3 sunE = directCol * (isDay ? 0.28 : 0.35 * NIGHT_BRIGHTNESS) * fallShadow
                             * (0.25 + 0.75 * max((dot(nWorld, lightDirWorld) + 0.35) / 1.35, 0.0));
                         vec3 zenith = computeSkyAtmosphereRec2020(
                             vec3(0.0, 1.0, 0.0), sunDirWorld, moonDirWorld, rainStrength, frameTimeCounter, false);
-                        vec3 skyE = (zenith * 0.44 + skyHor * 0.27) * pow(skyLight, 2.35);
-                        vec3 blockE = blackbodyRec2020(2250.0) * pow(blockLight, 2.8) * 0.9;
+                        vec3 skyE = (zenith * 0.40 + skyHor * 0.24) * pow(skyLight, 2.35);
+                        vec3 blockE = blackbodyRec2020(2250.0) * pow(blockLight, 2.8) * 0.8;
                         vec3 irradiance = sunE + skyE + blockE;
-                        float bodyVeil = max(0.30 * steep, 0.34 * splashProx);
-                        refracted = mix(refracted, irradiance * vec3(0.30, 0.47, 0.54), bodyVeil);
-                        refracted = mix(refracted, irradiance * vec3(0.76, 0.84, 0.88), foam * mix(0.62, 0.80, step(0.01, splashProx)));
-                        fresnel *= 1.0 - 0.75 * foam;
+                        float bodyVeil = max(0.22 * steep, 0.18 * splashProx);
+                        refracted = mix(refracted, irradiance * vec3(0.28, 0.46, 0.54), bodyVeil);
+                        refracted = mix(refracted, irradiance * vec3(0.72, 0.80, 0.85), foam * 0.52);
+                        fresnel *= 1.0 - 0.65 * foam;
                     }
                     scene = mix(refracted, envRefl, fresnel) + sunGlint;
                 }
