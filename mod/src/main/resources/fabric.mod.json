@@ -8,6 +8,7 @@
     "TrueHDR"
   ],
   "license": "MIT",
+  "icon": "assets/truehdr/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.png" alt="TrueHDR Icon" width="128" />
+</p>
+
 # TrueHDR
 
 > **True 10-bit HDR10 output for Minecraft 26.3** — real `Rec.2020 + SMPTE ST.2084 PQ` at 1000 nits through a zero-copy DXGI swapchain (OpenGL/Iris) or native Vulkan, paired with the bespoke **SolsticeHDR1000** shaderpack. No fake bloom, no Reshade, no post-process "HDR filter".
