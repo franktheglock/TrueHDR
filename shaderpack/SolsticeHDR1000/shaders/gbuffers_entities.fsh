@@ -6,6 +6,7 @@ uniform sampler2D gtexture;
 uniform vec4 entityColor;
 uniform float alphaTestRef;
 uniform float frameTimeCounter;
+uniform int entityId;
 uniform int currentRenderedItemId; // Per-item (Iris): never bleeds onto the arm or the other hand's item
 
 in vec2 vTexCoord;
@@ -37,5 +38,8 @@ void main() {
     outAlbedo   = vec4(albedo2020, outAlpha);
     outNormal   = vec4(normalize(vNormalView) * 0.5 + 0.5, 0.65);
     int matCode = heldItemPixelMatCode(currentRenderedItemId, min(albedo2020, vec3(1.0)));
+    if (matCode == 0) {
+        matCode = (entityId == 10031) ? 31 : 25; // 31 = Ender Dragon, 25 = general entity
+    }
     outLightmap = vec4(clamp(vLmCoord, 0.0, 1.0), float(matCode) / 255.0, 1.0);
 }

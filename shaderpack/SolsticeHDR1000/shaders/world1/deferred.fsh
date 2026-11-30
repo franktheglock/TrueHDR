@@ -158,13 +158,25 @@ void main() {
     vec3 ambient = vec3(0.052, 0.038, 0.092) * sideSculpt * azimuthRelief * ssao;
     if (nightVision > 0.01) ambient += vec3(0.20, 0.18, 0.28) * nightVision;
 
-    // Monolithic dark obsidian pillars with a subtle dark-volcanic-glass sheen (no bright plastic glare)
+    // Monolithic dark obsidian pillars + dramatic eclipse rim/scale lighting on Ender Dragon & End entities
     vec3 V = -viewDirWorld;
     vec3 spec = vec3(0.0);
+    float NdotV = max(dot(normalWorld, V), 0.0);
     if (matCode == 20) {
         spec = computeSpecularGGX(normalWorld, V, endKeyDir, 0.44, vec3(0.03)) * vec3(0.22, 0.12, 0.42);
-        float rim = pow(1.0 - max(dot(normalWorld, V), 0.0), 4.5);
+        float rim = pow(1.0 - NdotV, 4.5);
         spec += vec3(0.018, 0.005, 0.048) * rim;
+    } else if (matCode == 31 || matCode == 25) {
+        // Ender Dragon (31) & End entities (25): crisp eclipse corona rim-light + glossy scale sheen
+        // so the dark dragon silhouette & wings stand out clearly against the cosmic nebula sky!
+        float isDragon = (matCode == 31) ? 1.0 : 0.42;
+        vec3 eclipseDir = normalize(vec3(-0.62, 0.36, -0.69));
+        float rim = pow(1.0 - NdotV, mix(3.0, 2.1, isDragon));
+        float keyRim = 0.55 + 0.45 * max(dot(normalWorld, eclipseDir), 0.0);
+        spec += vec3(0.46, 0.24, 0.95) * rim * keyRim * mix(0.28, 0.95, isDragon);
+        spec += computeSpecularGGX(normalWorld, V, eclipseDir, 0.32, vec3(0.07)) * vec3(0.85, 0.55, 1.45) * isDragon;
+        // Subtle lift on dragon wing/body scales so dark charcoal textures stay readable at a distance
+        ambient += vec3(0.022, 0.014, 0.045) * isDragon;
     }
 
     float blCurve = pow(blockLight, 2.8) * 1.55 + pow(blockLight, 5.5) * 1.75;
@@ -184,10 +196,10 @@ void main() {
 
     vec3 emissive = computeEmissiveRec2020(matCode, albedo2020, blockLight) + glintEmissive;
 
-    // Make bright magenta/purple End Crystal cores & dragon eyes pop cleanly in HDR Rec.2020
+    // Make bright magenta/purple End Crystal cores, Ender Dragon & Enderman eyes pop cleanly in HDR Rec.2020
     float magentaChroma = min(albedo2020.r, albedo2020.b) - albedo2020.g;
-    if (matCode == 0 && magentaChroma > 0.18) {
-        emissive += vec3(1.65, 0.18, 2.25) * smoothstep(0.18, 0.45, magentaChroma) * 3.8;
+    if ((matCode == 0 || matCode == 25 || matCode == 31) && magentaChroma > 0.14) {
+        emissive += vec3(1.85, 0.22, 2.55) * smoothstep(0.14, 0.40, magentaChroma) * 4.5;
     }
 
     vec3 col = albedo2020 * (direct + ambient + blockCol + heldLight) + spec + emissive;

@@ -57,8 +57,8 @@ void main() {
         scene = mix(scene, vec3(0.42, 0.45, 0.60), clamp(1.0 - exp(-dist * 0.85), 0.0, 0.98));
     } else if (depth0 < 0.999999) {
         float edgeDist = (fogEnd > 16.0 && fogEnd < far * 1.05) ? fogEnd : far;
-        float edgeFog = smoothstep(edgeDist * 0.60, edgeDist * 0.96, dist);
-        float fogAmt = max(1.0 - exp(-dist * 0.0045), edgeFog);
+        float edgeFog = smoothstep(edgeDist * 0.65, edgeDist * 0.96, dist);
+        float fogAmt = max(1.0 - exp(-dist * 0.0024), edgeFog);
         scene = mix(scene, vec3(0.014, 0.005, 0.032), clamp(fogAmt, 0.0, 1.0));
     }
 
