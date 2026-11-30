@@ -112,7 +112,7 @@ void main() {
     );
 
     // Sky pixel: render full physical Rec.2020 atmosphere + sun/moon/stars + volumetric clouds
-    if (depth >= 0.99999) {
+    if (depth >= 0.999999) {
         vec3 sky = computeSkyAtmosphereRec2020(
             viewDirWorld, sunDirWorld, moonDirWorld, rainStrength, frameTimeCounter, true
         );
@@ -126,7 +126,13 @@ void main() {
     }
 
     // Read G-buffer (albedo is already Linear Rec.2020!)
-    vec3 albedo2020 = texture(colortex0, vTexCoord).rgb;
+    vec4 col0Raw    = texture(colortex0, vTexCoord);
+    vec3 albedo2020 = min(col0Raw.rgb, vec3(1.0));
+    vec3 glintEmissive = vec3(0.0);
+    if (col0Raw.a > 1.01) {
+        float gAmt = clamp(col0Raw.a - 1.0, 0.0, 1.5);
+        glintEmissive = max(col0Raw.rgb - vec3(0.85), vec3(0.0)) + col0Raw.rgb * clamp(gAmt * 0.75, 0.0, 1.0);
+    }
     vec4 normRaw    = texture(colortex1, vTexCoord);
     vec4 lmRaw      = texture(colortex2, vTexCoord);
 
@@ -273,7 +279,7 @@ void main() {
     }
 
     // Emissive surface self-emission (authentic wide-gamut Rec.2020 HDR light sources!)
-    vec3 emissive = computeEmissiveRec2020(matCode, albedo2020, blockLight);
+    vec3 emissive = computeEmissiveRec2020(matCode, albedo2020, blockLight) + glintEmissive;
 
     vec3 totalRadiance = directDiffuse + directSpecular + skyAmbient + caveFloor + blockDiffuse + heldDiffuse + localSpec + envSpec + emissive;
     totalRadiance = max(totalRadiance, vec3(0.0));

@@ -30,6 +30,7 @@ uniform vec3 shadowLightPosition;
 uniform vec3 cameraPosition;
 uniform float far;
 uniform float near;
+uniform float fogEnd;
 uniform float frameTimeCounter;
 uniform float sunAngle;
 uniform float rainStrength;
@@ -537,11 +538,12 @@ void main() {
     }
 
     // ========== ATMOSPHERIC AERIAL PERSPECTIVE, MEDIUM FOG & VOLUMETRIC SUNBEAMS ==========
+    // Use 0.999999 (six nines) so distant terrain at 32-64 chunks never gets mistaken for sky!
     if (isEyeInWater == 1) {
         vec3 uwFogCol = vec3(0.015, 0.14, 0.24) * mix(0.12, 0.95, smoothstep(-0.08, 0.22, sunDirWorld.y));
         float uwDensity = 1.0 - exp(-dist * 0.042);
         scene = mix(scene, uwFogCol, clamp(uwDensity, 0.0, 0.94));
-        vec3 uwEnd = (depth0 < 0.9999) ? playerPos : viewDirWorld * 48.0;
+        vec3 uwEnd = (depth0 < 0.999999) ? playerPos : viewDirWorld * 48.0;
         scene += computeVolumetricRays(uwEnd, viewDirWorld, sunDirWorld, moonDirWorld, jitter, true);
     } else if (isEyeInWater == 2) {
         // Submerged in lava: dense glowing 1550K Rec.2020 magma fog
@@ -553,18 +555,22 @@ void main() {
         vec3 snowFog = vec3(0.45, 0.58, 0.72) * mix(0.15, 0.85, smoothstep(-0.08, 0.22, sunDirWorld.y));
         float snowDens = 1.0 - exp(-dist * 0.85);
         scene = mix(scene, snowFog, clamp(snowDens, 0.0, 0.98));
-    } else if (depth0 < 0.9999) {
+    } else if (depth0 < 0.999999) {
         vec3 fogSky = computeSkyAtmosphereRec2020(
             normalize(vec3(viewDirWorld.x, max(viewDirWorld.y, 0.012), viewDirWorld.z)),
             sunDirWorld, moonDirWorld, rainStrength, frameTimeCounter, false
         );
-        float fogStart = far * mix(0.24, 0.12, rainStrength);
-        float fogRange = max(far * 0.88 - fogStart, 16.0);
-        float distFog = clamp((dist - fogStart) / fogRange, 0.0, 1.0);
+        // Scale fog seamlessly to actual loaded chunk radius (8..64+ chunks) using cylindrical distance
+        float edgeDist = (fogEnd > 16.0 && fogEnd < far * 1.05) ? fogEnd : far;
+        float fogDist = max(length(playerPos.xz), dist * 0.85);
+        float fStart = edgeDist * mix(0.48, 0.14, rainStrength);
+        float fRange = max(edgeDist * 0.94 - fStart, 16.0);
+        float distFog = clamp((fogDist - fStart) / fRange, 0.0, 1.0);
         distFog = distFog * distFog * (3.0 - 2.0 * distFog);
 
-        float aerial = (1.0 - exp(-dist * mix(0.0018, 0.0060, rainStrength))) * 0.52;
-        float totalFog = clamp(max(distFog * 0.99, aerial), 0.0, 0.99);
+        float aerialRate = mix(0.0014, 0.0055, rainStrength) * clamp(192.0 / max(edgeDist, 64.0), 0.35, 1.25);
+        float aerial = (1.0 - exp(-fogDist * aerialRate)) * 0.45;
+        float totalFog = clamp(max(distFog, aerial), 0.0, 1.0);
         scene = mix(scene, fogSky, totalFog);
 
         scene += computeVolumetricRays(playerPos, viewDirWorld, sunDirWorld, moonDirWorld, jitter, false);

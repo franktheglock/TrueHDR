@@ -67,14 +67,20 @@ void main() {
     float depth = texture(depthtex0, vTexCoord).r;
     vec3 fog2020 = max(srgbToLinear2020(fogColor) * 0.42, vec3(0.048, 0.009, 0.004));
 
-    if (depth >= 0.99999) {
+    if (depth >= 0.999999) {
         outColor = vec4(fog2020, 1.0);
         outOpaqueCopy = outColor;
         return;
     }
 
     vec3 viewPos = screenToView(vTexCoord, depth);
-    vec3 albedo2020 = texture(colortex0, vTexCoord).rgb;
+    vec4 col0Raw = texture(colortex0, vTexCoord);
+    vec3 albedo2020 = min(col0Raw.rgb, vec3(1.0));
+    vec3 glintEmissive = vec3(0.0);
+    if (col0Raw.a > 1.01) {
+        float gAmt = clamp(col0Raw.a - 1.0, 0.0, 1.5);
+        glintEmissive = max(col0Raw.rgb - vec3(0.85), vec3(0.0)) + col0Raw.rgb * clamp(gAmt * 0.75, 0.0, 1.0);
+    }
     vec4 normRaw = texture(colortex1, vTexCoord);
     vec3 normalView = normalize(normRaw.rgb * 2.0 - 1.0);
     float roughness = clamp(normRaw.a, 0.05, 0.96);
@@ -122,7 +128,7 @@ void main() {
         spec = (handSpec + lavaSpec) * metalMask;
     }
 
-    vec3 emissive = computeEmissiveRec2020(matCode, albedo2020, blockLight);
+    vec3 emissive = computeEmissiveRec2020(matCode, albedo2020, blockLight) + glintEmissive;
     vec3 col = albedo2020 * (ambient + blockCol + heldLight) * diffuseScale + spec + emissive;
 
     outColor = vec4(max(col, vec3(0.0)), 1.0);

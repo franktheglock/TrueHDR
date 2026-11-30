@@ -9,6 +9,8 @@ uniform sampler2D colortex4;
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 uniform mat4 gbufferProjectionInverse;
+uniform float far;
+uniform float fogEnd;
 uniform float blindness;
 uniform float darknessFactor;
 uniform int isEyeInWater;
@@ -42,7 +44,7 @@ void main() {
     }
 
     float dist = 1000.0;
-    if (depth0 < 0.99999) {
+    if (depth0 < 0.999999) {
         vec3 ndc = vec3(vTexCoord, depth0) * 2.0 - 1.0;
         vec4 vp = gbufferProjectionInverse * vec4(ndc, 1.0);
         dist = length(vp.xyz / vp.w);
@@ -53,9 +55,11 @@ void main() {
         scene = mix(scene, lavaFog, clamp(1.0 - exp(-dist * 0.65), 0.0, 0.99));
     } else if (isEyeInWater == 3) {
         scene = mix(scene, vec3(0.42, 0.45, 0.60), clamp(1.0 - exp(-dist * 0.85), 0.0, 0.98));
-    } else if (depth0 < 0.99999) {
-        float fogAmt = 1.0 - exp(-dist * 0.0055);
-        scene = mix(scene, vec3(0.014, 0.005, 0.032), clamp(fogAmt, 0.0, 0.85));
+    } else if (depth0 < 0.999999) {
+        float edgeDist = (fogEnd > 16.0 && fogEnd < far * 1.05) ? fogEnd : far;
+        float edgeFog = smoothstep(edgeDist * 0.60, edgeDist * 0.96, dist);
+        float fogAmt = max(1.0 - exp(-dist * 0.0045), edgeFog);
+        scene = mix(scene, vec3(0.014, 0.005, 0.032), clamp(fogAmt, 0.0, 1.0));
     }
 
     if (blindness > 0.01) {

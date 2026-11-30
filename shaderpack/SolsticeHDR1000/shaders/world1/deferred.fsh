@@ -69,7 +69,7 @@ void main() {
     vec3 viewPos = screenToView(vTexCoord, depth);
     vec3 viewDirWorld = normalize(mat3(gbufferModelViewInverse) * normalize(viewPos));
 
-    if (depth >= 0.99999) {
+    if (depth >= 0.999999) {
         // Deep OLED obsidian cosmic void + authentic wide-gamut Rec.2020 violet/indigo nebula
         vec2 uv = viewDirWorld.xz / (abs(viewDirWorld.y) + 0.42);
         float neb1 = fbm2D(uv * 1.8 + vec2(frameTimeCounter * 0.004, 0.0), 4);
@@ -126,7 +126,13 @@ void main() {
         return;
     }
 
-    vec3 albedo2020 = texture(colortex0, vTexCoord).rgb;
+    vec4 col0Raw = texture(colortex0, vTexCoord);
+    vec3 albedo2020 = min(col0Raw.rgb, vec3(1.0));
+    vec3 glintEmissive = vec3(0.0);
+    if (col0Raw.a > 1.01) {
+        float gAmt = clamp(col0Raw.a - 1.0, 0.0, 1.5);
+        glintEmissive = max(col0Raw.rgb - vec3(0.85), vec3(0.0)) + col0Raw.rgb * clamp(gAmt * 0.75, 0.0, 1.0);
+    }
     vec3 normalView = normalize(texture(colortex1, vTexCoord).rgb * 2.0 - 1.0);
     vec3 normalWorld = normalize(mat3(gbufferModelViewInverse) * normalView);
     vec4 lmRaw = texture(colortex2, vTexCoord);
@@ -169,7 +175,7 @@ void main() {
         -relativeEyePosition - playerPos, normalWorld, matCode == 1, isHand
     ) * mix(0.65, 1.0, ssao);
 
-    vec3 emissive = computeEmissiveRec2020(matCode, albedo2020, blockLight);
+    vec3 emissive = computeEmissiveRec2020(matCode, albedo2020, blockLight) + glintEmissive;
 
     // Make bright magenta/purple End Crystal cores & dragon eyes pop cleanly in HDR Rec.2020
     float magentaChroma = min(albedo2020.r, albedo2020.b) - albedo2020.g;
