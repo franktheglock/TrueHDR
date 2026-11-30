@@ -18,6 +18,8 @@ uniform int heldItemId2;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 uniform vec3 relativeEyePosition; // cameraPosition - eyePosition (zero in first person)
+uniform vec3 cameraPosition;
+uniform float frameTimeCounter;
 
 in vec2 vTexCoord;
 
@@ -106,6 +108,13 @@ void main() {
 
     // Real-time handheld light (torches, lanterns, lava buckets...)
     vec3 playerPos = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
+    if (matCode == 30) {
+        vec3 viewDirW = normalize(mat3(gbufferModelViewInverse) * normalize(viewPos));
+        vec3 abyss = computeEndPortalAbyssRec2020(playerPos + cameraPosition, viewDirW, normalWorld, frameTimeCounter);
+        outColor = vec4(abyss, 1.0);
+        outOpaqueCopy = outColor;
+        return;
+    }
     vec3 heldLight = computeHeldLightRec2020(
         heldItemId, heldBlockLightValue, heldItemId2, heldBlockLightValue2,
         -relativeEyePosition - playerPos, normalWorld, matCode == 1, isHand

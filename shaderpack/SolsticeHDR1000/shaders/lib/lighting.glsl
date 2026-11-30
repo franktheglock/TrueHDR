@@ -2,6 +2,7 @@
 #define SOLSTICE_LIGHTING_GLSL
 
 #include "color_rec2020.glsl"
+#include "noise.glsl"
 
 // Schlick Fresnel
 vec3 fresnelSchlick(float cosTheta, vec3 F0) {
@@ -161,6 +162,67 @@ vec3 computeEnchantGlintRec2020(vec3 rawGlint, float time, vec2 uv, out float ri
     vec3 glint = mix(base2020 * 2.4, arcaneViolet, 0.72) * ribbonMask * 1.55;
     glint += hotCrest * (crest * crest) * 1.45;
     return max(glint, vec3(0.0));
+}
+
+// Deep 3D-parallax cosmic abyss for End Portals & End Gateways (matCode == 30).
+// 6 perspective-parallaxed starfield & nebula layers give genuine bottomless depth in OLED HDR1000!
+vec3 computeEndPortalAbyssRec2020(vec3 worldPos, vec3 viewDirWorld, vec3 normalWorld, float time) {
+    // Choose tangent plane matching portal orientation (horizontal End Portal or vertical End Gateway)
+    vec2 baseUV;
+    vec2 rayPlane;
+    float rayPerp;
+    if (abs(normalWorld.y) > 0.5) {
+        baseUV   = worldPos.xz;
+        rayPlane = viewDirWorld.xz;
+        rayPerp  = max(abs(viewDirWorld.y), 0.16);
+    } else if (abs(normalWorld.x) > 0.5) {
+        baseUV   = worldPos.zy;
+        rayPlane = viewDirWorld.zy;
+        rayPerp  = max(abs(viewDirWorld.x), 0.16);
+    } else {
+        baseUV   = worldPos.xy;
+        rayPlane = viewDirWorld.xy;
+        rayPerp  = max(abs(viewDirWorld.z), 0.16);
+    }
+
+    vec3 col = vec3(0.0005, 0.0009, 0.0022); // True OLED pitch-black cosmic void
+
+    for (int l = 0; l < 6; l++) {
+        float fl = float(l);
+        float layerDepth = 0.55 + fl * 1.15;
+        vec2 p = baseUV + rayPlane * (layerDepth / rayPerp);
+
+        // Per-layer rotation & slow cosmic drift so each depth plane feels alive
+        float ang = fl * 0.68 + time * (0.012 - fl * 0.0014);
+        float ca = cos(ang), sa = sin(ang);
+        vec2 rp = mat2(ca, -sa, sa, ca) * p + vec2(fl * 7.31 + time * 0.06, -fl * 4.19 - time * 0.04);
+
+        // Depth-tinted nebula wisps: emerald-teal near surface -> cyan-sapphire -> deep violet abyss
+        float neb = fbm2D(rp * (0.55 + fl * 0.18), 3);
+        float nebMask = pow(smoothstep(0.36, 0.84, neb), 1.8) * (0.34 / (1.0 + fl * 0.42));
+        vec3 layerHue = mix(
+            mix(vec3(0.04, 0.42, 0.36), vec3(0.06, 0.24, 0.72), clamp(fl / 3.0, 0.0, 1.0)),
+            vec3(0.32, 0.05, 0.78),
+            clamp((fl - 2.0) / 3.0, 0.0, 1.0)
+        );
+        col += layerHue * nebMask;
+
+        // Razor-sharp twinkling HDR pinpoint stars on each parallax depth layer
+        vec2 starUv = rp * (3.6 + fl * 1.45);
+        vec2 cellId = floor(starUv);
+        float rnd = hash12(cellId + vec2(fl * 31.7, fl * 17.3));
+        if (rnd > 0.905) {
+            vec2 jitterOff = vec2(hash12(cellId + 19.1), hash12(cellId + 47.3)) - 0.5;
+            vec2 delta = (fract(starUv) - 0.5) - jitterOff * 0.55;
+            float starCore = exp(-dot(delta, delta) * (68.0 + fl * 14.0));
+            float twinkle = 0.65 + 0.35 * sin(time * (2.5 + fract(rnd * 91.3) * 3.5) + rnd * 628.0);
+            float bright = pow((rnd - 0.905) / 0.095, 1.8) * 3.8 + 0.25;
+            vec3 starCol = mix(layerHue * 2.8 + vec3(0.15, 0.35, 0.45), vec3(1.15, 1.35, 1.55), fract(rnd * 43.7));
+            col += starCol * starCore * twinkle * bright / (1.0 + fl * 0.28);
+        }
+    }
+
+    return max(col, vec3(0.0));
 }
 
 #endif

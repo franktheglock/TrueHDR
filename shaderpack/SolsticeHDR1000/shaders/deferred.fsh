@@ -147,6 +147,14 @@ void main() {
     vec3 playerPos = (gbufferModelViewInverse * vec4(viewPos, 1.0)).xyz;
     vec3 worldPos = playerPos + cameraPosition;
 
+    if (matCode == 30) {
+        // End Portal & End Gateway: bottomless 3D-parallax cosmic starfield abyss
+        vec3 abyss = computeEndPortalAbyssRec2020(worldPos, viewDirWorld, normalWorld, frameTimeCounter);
+        outColor = vec4(abyss, 1.0);
+        outOpaqueCopy = outColor;
+        return;
+    }
+
     // Rain wet-surface effect on upward-facing outdoor surfaces
     float puddleNoise = fbm2D(worldPos.xz * 0.22, 3);
     float wetMask = wetness * smoothstep(0.55, 0.92, skyLight) * smoothstep(0.4, 0.85, normalWorld.y);
