@@ -130,8 +130,8 @@ void main() {
     vec3 albedo2020 = min(col0Raw.rgb, vec3(1.0));
     vec3 glintEmissive = vec3(0.0);
     if (col0Raw.a > 1.01) {
-        float gAmt = clamp(col0Raw.a - 1.0, 0.0, 1.5);
-        glintEmissive = max(col0Raw.rgb - vec3(0.85), vec3(0.0)) + col0Raw.rgb * clamp(gAmt * 0.75, 0.0, 1.0);
+        float gAmt = clamp(col0Raw.a - 1.0, 0.0, 1.2);
+        glintEmissive = max(col0Raw.rgb - vec3(0.95), vec3(0.0)) * 0.65 + col0Raw.rgb * clamp(gAmt * 0.42, 0.0, 0.65);
     }
     vec4 normRaw    = texture(colortex1, vTexCoord);
     vec4 lmRaw      = texture(colortex2, vTexCoord);
